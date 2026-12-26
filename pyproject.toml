@@ -41,3 +41,6 @@ dl = [
 
 [tool.setuptools]
 packages = ["ipl_predictor"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
