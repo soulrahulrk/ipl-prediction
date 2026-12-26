@@ -2,7 +2,7 @@ import { useRef } from 'react';
 export function Chart({ values, index, onSelect, format = (x) => x.toFixed(2), target }) {
   const ref = useRef(null);
   const max = Math.max(...values, target ?? -Infinity),
-    min = Math.min(...values);
+    min = Math.min(...values, target ?? Infinity);
   const margin = (max - min) * 0.12 || 1;
   const hi = max + margin,
     lo = Math.max(min - margin, 0);

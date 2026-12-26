@@ -23,6 +23,7 @@ const codes = {
   'Rajasthan Royals': 'RR',
   'Sunrisers Hyderabad': 'SRH',
   'Lucknow Super Giants': 'LSG',
+  'Kolkata Knight Riders': 'KKR',
 };
 export default function App() {
   const [game, change] = useState(2),
@@ -78,12 +79,12 @@ export default function App() {
         </div>
         <div className="teams">
           <div className="team" title={a}>
-            {codes[a]}
+            {codes[a] ?? a.slice(0, 3).toUpperCase()}
           </div>
           <strong>{a}</strong>
           <i>vs</i>
           <div className="team" title={b}>
-            {codes[b]}
+            {codes[b] ?? b.slice(0, 3).toUpperCase()}
           </div>
           <strong>{b}</strong>
         </div>
