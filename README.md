@@ -469,3 +469,11 @@ Notes:
 - `score_uncertainty.json` is used for projected range and simulation spread.
 - Cricsheet `*_info.csv` rows can have variable field counts; parser logic in preprocessing uses `csv.reader` accordingly.
 - Keep `scikit-learn` in `1.7.x` range for compatibility with saved sklearn pipelines.
+
+## Interactive browser demo
+
+[Open IPL prediction replay](https://portfoliork-gamma.vercel.app/demos/ipl-prediction.html)
+
+Replay saved XGBoost estimates from held-out innings. Choose a match and move through the recorded snapshots to see how predictions compare with the final total.
+
+Open [the standalone HTML file](browser-demo/index.html) locally to try it offline. It runs entirely in the browser without a server, account or API key.
