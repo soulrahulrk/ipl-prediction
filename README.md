@@ -1,5 +1,9 @@
 # IPL Prediction
 
+**[Open the live app · Project a first-innings score](https://rahul-live-tools.vercel.app/ipl/)**
+
+Enter completed overs, runs and wickets. Compact ridge models averaged 14.79 runs of error on 142 held-out matches, compared with 19.16 for run rate. No live feed. [Standalone Python backend](live_backend/) · [API contract](https://github.com/soulrahulrk/rahul-live-tools/blob/main/API.md) · [Tests](https://github.com/soulrahulrk/rahul-live-tools/tree/main/tests)
+
 IPL live-state and pre-match prediction system built from Cricsheet IPL ball-by-ball data.
 
 It provides:
