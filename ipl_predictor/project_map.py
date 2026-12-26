@@ -666,7 +666,8 @@ class ProjectMapBuilder:
             for match in REPO_REF_RE.finditer(text):
                 raw = match.group("path").replace("\\", "/")
                 candidate = self.repo_root / raw
-                if candidate.exists():
+                # A prose reference may extend beyond the filename into the sentence.
+                if raw in self.nodes or raw in SUMMARY_DIRECTORIES:
                     self._add_edge(rel_path, candidate, "references", raw)
 
     def _finalize_payload(self) -> dict[str, Any]:

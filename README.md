@@ -24,21 +24,23 @@ It provides:
 
 - For a single source of truth on training, validation, calibration, and test splits across all training scripts, see docs/PROJECT_ORGANIZATION.md.
 
-## Current Deployment Snapshot
+## Saved model report
 
 Based on `models/deployment_report.json` in this workspace:
 
 - Deployment scope: `all_active_history`
-- Promoted score model: `torch_entity_gpu`
-- Promoted win model: `catboost_gpu_calibrated`
+- Promoted score model: `xgboost_gpu`
+- Promoted win model: `hgb_calibrated`
 
 Held-out metrics in that report:
 
-- Score MAE: `15.36`
-- Score RMSE: `19.81`
-- Win log loss: `0.4922`
-- Win Brier: `0.1681`
-- Win accuracy: `0.6712`
+- Score MAE: `18.60`
+- Score RMSE: `25.23`
+- Win log loss: `0.7133`
+- Win Brier: `0.2473`
+- Win accuracy: `0.6058`
+
+The saved run exceeds the configured score error threshold. The browser demo replays its recorded predictions without serving the Flask API.
 
 ## Main Files
 
