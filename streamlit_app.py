@@ -228,9 +228,31 @@ h1{font-size:1.9rem!important}
 .stMetric label{font-size:.78rem!important}
 .team-card{border-radius:10px;padding:14px;margin-bottom:6px;color:#fff;
            font-weight:700;font-size:1.05rem;text-align:center}
+
+    .stApp { --brand:#147c75; --card-line:color-mix(in srgb,currentColor 14%, transparent); }
+    [data-testid="stMainBlockContainer"] {max-width:1260px; padding-top:4.5rem;}
+    [data-testid="stSidebar"] {border-right:1px solid var(--card-line)}
+    [data-testid="stSidebar"] h2 {font-size:1.25rem; letter-spacing:-.03em}
+    .stApp h1,.stApp h2,.stApp h3{letter-spacing:-.035em;line-height:1.2;text-wrap:balance}
+    [data-testid="stMetric"] {border:1px solid var(--card-line);padding:1.1rem;border-radius:16px;background:color-mix(in srgb,var(--brand) 5%,transparent)}
+    [data-testid="stMetricValue"]{font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+    .stApp .stButton>button,.stApp .stDownloadButton>button{min-height:44px;border-radius:10px;font-weight:600}
+    .stApp .stTabs [role="tab"]{padding:0 14px;min-height:44px}
+    .stApp .stTabs [aria-selected="true"]{color:var(--brand);font-weight:650}
+    .stApp .stTabs [data-baseweb="tab-highlight"]{background:var(--brand)}
+    .studio-head{background:repeating-radial-gradient(ellipse at 120% 100%,transparent 0 24px,#ffffff18 25px 26px),linear-gradient(110deg,#0b1c33,#1c5052);border-radius:22px;padding:clamp(22px,4vw,48px);margin:0 0 20px;overflow:hidden}
+    .stApp .studio-head h1{color:white!important;font-size:clamp(29px,4vw,50px)!important;padding:8px 0 12px;letter-spacing:-.045em}
+    .studio-head p{color:#f2f5ff;font-size:16px;margin:0;max-width:620px}
+    .studio-head strong{font-size:12px;letter-spacing:.11em;color:#e6eeff;text-transform:uppercase}
+    @media(max-width:620px){[data-testid="stMainBlockContainer"]{padding-inline:1rem}.stApp .stTabs [role="tab"]{padding-inline:8px}}
+    @media(prefers-reduced-motion:reduce){.stApp *{transition:none!important;animation:none!important}}
+
+    .team-card{padding:22px;border-radius:16px}
+    .studio-head strong{color:#c4fc5c}
+
 </style>""", unsafe_allow_html=True)
 
-st.title("🏏 IPL 2026 — Live Match Predictor")
+st.markdown("""<div class="studio-head"><strong>IPL 2026</strong><h1>Live match predictor</h1><p>Set the teams and venue in the sidebar to compare the projected score and win probability.</p></div>""", unsafe_allow_html=True)
 
 # ── sidebar ────────────────────────────────────────────────────────────────────
 with st.sidebar:
