@@ -20,9 +20,19 @@ def ipl(data):
     n, r, w = vals
     b, rv, wv, sq = load("ipl")[str(n)]
     future = max(0, b + rv * r + wv * w + sq * w * w)
+    band = load("ipl_bands")[str(n)]
+    projected = round(r + future)
+    outside = not (
+        band["min_runs"] <= r <= band["max_runs"] and w <= band["max_wickets"]
+    )
     return dict(
-        projected=round(r + future),
-        remaining=round(future),
+        projected=projected,
+        remaining=projected - r,
+        historical_range=None
+        if outside
+        else [max(r, projected - band["radius"]), projected + band["radius"]],
+        outside_history=outside,
+        reference_states=band["count"],
         run_rate=round(20 * r / n),
         overs_left=20 - n,
         pace=round(r / n, 2),
