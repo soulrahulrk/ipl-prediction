@@ -89,6 +89,7 @@ def test_login_and_prediction_persisted(app_client):
     db_session = get_db_session()
     row = db_session.query(Prediction).filter(Prediction.id == int(payload["prediction_id"])).one_or_none()
     assert row is not None
+    assert row.user_id == db_session.query(User).filter_by(email="user@example.com").one().id
     assert row.input_payload["batting_team"] == "Mumbai Indians"
 
 
@@ -176,3 +177,34 @@ def test_healthz_endpoint(app_client):
     payload = response.get_json()
     assert payload["ok"] is True
     assert "database" in payload
+
+def test_history_is_private_and_invites_are_admin_only(app_client):
+    _, client = app_client
+    assert client.get("/api/history").status_code == 401
+    assert client.post("/api/monitoring/outcome", json={}).status_code == 401
+    _create_user("first@example.com", "password123")
+    _create_user("second@example.com", "password123")
+    _login(client, "first@example.com", "password123")
+    assert client.post("/admin/invites", data={}).status_code == 403
+    result = client.post("/api/predict", json={
+        "season": "2026", "venue": "Wankhede Stadium", "batting_team": "Mumbai Indians",
+        "bowling_team": "Chennai Super Kings", "innings": 1, "runs": 80, "wickets": 2, "overs": "9.3"
+    })
+    assert result.get_json()["prediction_id"]
+    client.post("/auth/logout")
+    _login(client, "second@example.com", "password123")
+    assert client.get("/api/history").get_json()["history"] == []
+
+
+def test_invite_email_and_single_use(app_client):
+    _, client = app_client
+    _create_user("admin@example.com", "password123", is_admin=True)
+    _login(client, "admin@example.com", "password123")
+    client.post("/admin/invites", data={"email":"member@example.com"})
+    token=get_db_session().query(Invite).one().token
+    client.post("/auth/logout")
+    data={"invite":token, "password":"password123", "email":"wrong@example.com"}
+    assert client.post("/auth/signup",data=data).status_code==400
+    data["email"]="member@example.com"
+    assert client.post("/auth/signup",data=data).status_code==302
+    assert get_db_session().query(Invite).one().used_by_user_id is not None

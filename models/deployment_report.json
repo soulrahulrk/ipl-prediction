@@ -1,50 +1,35 @@
 {
-  "deployment_scope": "all_active_history",
-  "deployment_score_model": "xgboost_gpu",
+  "deployment_scope": "regulation_2014_to_april_2026",
+  "deployment_score_model": "state_hgb_runs_remaining",
+  "deployment_win_model": "state_hgb_batting_side",
   "deployment_score_metrics_test": {
-    "mae": 18.596462015368274,
-    "rmse": 25.234718132895207,
-    "weighted_mae": 17.7901646414939,
-    "weighted_rmse": 24.300582016078494,
-    "weighted_abs_error_p90": 40.535003662109375,
-    "robust_objective": 23.48053657569083
+    "mae": 14.91611174834357,
+    "rmse": 21.01055397070625
   },
-  "deployment_win_model": "hgb_calibrated",
   "deployment_win_metrics_test": {
-    "log_loss": 0.7133234793568441,
-    "brier": 0.2473272820991439,
-    "accuracy": 0.6058201058201058
+    "log_loss": 0.5193898656027063,
+    "brier": 0.17965399577127,
+    "accuracy": 0.7168545356951154
   },
-  "training_filter": {
-    "rows_after_filter": 243922,
-    "min_season_included": 2007,
-    "max_season_included": 2026,
-    "score_min_total_runs": 40.0,
-    "teams": [
-      "Chennai Super Kings",
-      "Delhi Capitals",
-      "Gujarat Titans",
-      "Kolkata Knight Riders",
-      "Lucknow Super Giants",
-      "Mumbai Indians",
-      "Punjab Kings",
-      "Rajasthan Royals",
-      "Royal Challengers Bengaluru",
-      "Sunrisers Hyderabad"
-    ]
+  "training": {
+    "matches": 779,
+    "rows": 184998,
+    "first": "2014-04-16",
+    "last": "2026-04-30"
   },
-  "selection_rule": {
-    "scope": "lowest validation composite score = score_robust_objective + 10 * win_log_loss, tie-break by win_brier",
-    "score": "Best validation score model among HGB/XGBoost/CatBoost and a robust ensemble candidate when base models are stable",
-    "win": "Best calibrated ML classifier (HGB/XGBoost/CatBoost) selected on validation; optional slice stabilization enabled only if validation objective improves",
-    "test_policy": "2026 test touched once only after validation-based scope/model selection"
+  "holdout": {
+    "matches": 31,
+    "rows": 7452,
+    "first": "2026-05-01",
+    "last": "2026-05-31"
   },
-  "artifacts": {
-    "score_model": "models/score_model.pkl",
-    "win_model": "models/win_model.pkl",
-    "score_uncertainty": "models/score_uncertainty.json",
-    "win_stability_profile": "models/win_stability_profile.json",
-    "score_test_predictions": "models\\best_score_test_predictions.csv",
-    "win_test_predictions": "models\\best_win_test_predictions.csv"
+  "sklearn": "1.7.2",
+  "source_sha256": "46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495",
+  "sha256": {
+    "score_model.pkl": "742f677f9b04c25301062f53235bbf548301d01b050e627cc2eb8f2c9a01b573",
+    "win_model.pkl": "864d3142df673613ad3a021caafc8bf468131617d88f463b51bfb6ae2e13e75a",
+    "state_holdout.csv": "b57835c5a6dee86d1b18f56713e4cbb1740c1b2ea3cf37762e6a6e04697d5730",
+    "win_stability_profile.json": "66daca7df9c434d7abba79206537ee91e98557571f875237ae7c1cb4e90279f2",
+    "score_uncertainty.json": "0e7438e451bdc2422acee4cffb08d5df7ccf09f66742fa0f262eb5be2c105341"
   }
 }

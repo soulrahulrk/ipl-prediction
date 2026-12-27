@@ -28,10 +28,10 @@ from ipl_predictor import (
     record_prediction_outcome,
     update_drift_report,
 )
-from ipl_predictor.auth import AuthUser, hash_password, verify_password
+from ipl_predictor.auth import AuthUser, admin_required, hash_password, verify_password
 from ipl_predictor.config import get_settings
 from ipl_predictor.db import SessionLocal, get_db_session, init_db, init_engine
-from ipl_predictor.models import Match, ModelVersion, Prediction, PredictionOutcome, User
+from ipl_predictor.models import Invite, Match, ModelVersion, Prediction, PredictionOutcome, User
 from ipl_predictor.schemas import OutcomeRequestSchema, PredictRequestSchema
 
 
@@ -85,20 +85,6 @@ def _warn_pickle_version_mismatch(app: Flask, warnings_found: list[str], model_g
     )
 
 
-def _get_or_create_guest_user(db_session) -> int:
-    guest = db_session.query(User).filter(User.email == "guest@ipl-predictor.local").one_or_none()
-    if not guest:
-        guest = User(
-            email="guest@ipl-predictor.local",
-            password_hash=hash_password(os.urandom(32).hex()),
-            is_admin=False,
-            is_active=True,
-        )
-        db_session.add(guest)
-        db_session.commit()
-    return guest.id
-
-
 def _safe_model_version(db_session, model_name: str, fallback_version: str) -> int | None:
     version = (
         db_session.query(ModelVersion)
@@ -147,7 +133,7 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config.update(
         SECRET_KEY=settings.secret_key,
-        SESSION_COOKIE_SECURE=False,
+        SESSION_COOKIE_SECURE=settings.session_cookie_secure,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         PERMANENT_SESSION_LIFETIME=settings.permanent_session_lifetime,
@@ -191,9 +177,36 @@ def create_app() -> Flask:
     load_or_create_reference_profile()
 
     # Create guest user once so DB foreign key on predictions is always satisfied
-    with app.app_context():
-        db_session = get_db_session()
-        guest_user_id = _get_or_create_guest_user(db_session)
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        if request.path.startswith("/api/"):
+            return _json_error(401, "Sign in required.")
+        return redirect(url_for("login", next=request.path))
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        if request.path.startswith("/api/"):
+            return _json_error(403, "Administrator access required.")
+        return error
+
+    @app.route("/admin/invites", methods=["GET", "POST"])
+    @login_required
+    @admin_required
+    def admin_invites():
+        db = get_db_session()
+        if request.method == "POST":
+            email = request.form.get("email", "").strip().lower()
+            if email:
+                from email_validator import validate_email, EmailNotValidError
+                try:
+                    email = validate_email(email, check_deliverability=False).normalized
+                except EmailNotValidError:
+                    return _json_error(400, "Invalid invitation email.")
+            db.add(Invite(email=email or None, created_by_user_id=int(current_user.id)))
+            db.commit()
+            return redirect(url_for("admin_invites"))
+        invites = db.query(Invite).order_by(Invite.id.desc()).limit(100).all()
+        return render_template("admin_invites.html", invites=invites)
 
     def _request_payload() -> dict[str, Any]:
         if request.is_json:
@@ -229,7 +242,7 @@ def create_app() -> Flask:
                 return render_template("login.html"), 401
             login_user(AuthUser(user.id, user.email, user.is_admin, user.is_active))
             next_url = request.args.get("next")
-            return redirect(next_url or url_for("index"))
+            return redirect(next_url if next_url in {url_for("history"), url_for("admin_invites")} else url_for("index"))
         return render_template("login.html")
 
     @app.route("/auth/signup", methods=["GET", "POST"])
@@ -247,7 +260,19 @@ def create_app() -> Flask:
                 flash("Email already registered.", "error")
                 return render_template("signup.html"), 400
             user = User(email=email, password_hash=hash_password(password), is_admin=False, is_active=True)
+            token = request.form.get("invite", "").strip()
             db_session.add(user)
+            db_session.flush()
+            if token:
+                now = _utc_now()
+                claimed = db_session.query(Invite).filter(
+                    Invite.token == token, Invite.used_at.is_(None),
+                    Invite.email.is_(None) | (Invite.email == email),
+                    Invite.expires_at.is_(None) | (Invite.expires_at > now),
+                ).update({Invite.used_by_user_id: user.id, Invite.used_at: now}, synchronize_session=False)
+                if claimed != 1:
+                    db_session.rollback()
+                    return _json_error(400, "Invalid or expired invitation.")
             db_session.commit()
             flash("Account created. Please sign in.", "success")
             return redirect(url_for("login"))
@@ -336,10 +361,12 @@ def create_app() -> Flask:
         )
 
     @app.route("/history", methods=["GET"])
+    @login_required
     def history():
         db_session = get_db_session()
         rows = (
             db_session.query(Prediction)
+            .filter(Prediction.user_id == int(current_user.id))
             .order_by(Prediction.created_at.desc())
             .limit(200)
             .all()
@@ -348,6 +375,7 @@ def create_app() -> Flask:
 
     @app.route("/api/predict", methods=["POST"])
     @limiter.limit(settings.write_rate_limit)
+    @login_required
     def api_predict():
         if score_model is None or win_model is None:
             return _json_error(503, "Model files missing or not trained yet.")
@@ -379,7 +407,7 @@ def create_app() -> Flask:
                 fallback_version=os.getenv("WIN_MODEL_VERSION", "local-v1"),
             )
             row = Prediction(
-                user_id=guest_user_id,
+                user_id=int(current_user.id),
                 match_id=match.id,
                 score_model_version_id=score_version_id,
                 win_model_version_id=win_version_id,
@@ -396,6 +424,7 @@ def create_app() -> Flask:
         return jsonify({"ok": True, "prediction": prediction, "prediction_id": prediction_id})
 
     @app.route("/api/history", methods=["GET"])
+    @login_required
     def api_history():
         db_session = get_db_session()
         try:
@@ -411,6 +440,7 @@ def create_app() -> Flask:
 
         base_query = (
             db_session.query(Prediction)
+            .filter(Prediction.user_id == int(current_user.id))
             .order_by(Prediction.created_at.desc())
         )
         total = base_query.count()
@@ -453,6 +483,8 @@ def create_app() -> Flask:
 
     @app.route("/api/monitoring/outcome", methods=["POST"])
     @limiter.limit(settings.write_rate_limit)
+    @login_required
+    @admin_required
     def api_monitoring_outcome():
         payload = _request_payload()
         valid = outcome_schema.load(payload)

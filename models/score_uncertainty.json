@@ -1,6 +1,6 @@
 {
-  "residual_q10": -22.663832092285155,
-  "residual_q90": 34.71642303466797,
-  "residual_std": 24.48698184201518,
-  "source": "best_model_search:all_active_history:xgboost_gpu"
+  "residual_q10": -23.031229097336826,
+  "residual_q90": 29.528256603552123,
+  "residual_std": 22.19156148904582,
+  "source": "state_hgb:2025_to_2026-04"
 }

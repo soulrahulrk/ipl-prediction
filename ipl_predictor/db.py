@@ -14,6 +14,9 @@ SessionLocal = scoped_session(sessionmaker(autocommit=False, autoflush=False, ex
 
 def init_engine(database_url: str) -> None:
     global engine
+    SessionLocal.remove()
+    if engine is not None:
+        engine.dispose()
     connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
     engine = create_engine(database_url, future=True, pool_pre_ping=True, connect_args=connect_args)
     SessionLocal.configure(bind=engine)

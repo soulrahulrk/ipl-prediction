@@ -1,0 +1,4 @@
+models/state_holdout.csv text eol=lf
+models/win_stability_profile.json text eol=lf
+models/score_uncertainty.json text eol=lf
+models/*.pkl binary

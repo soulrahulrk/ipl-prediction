@@ -28,23 +28,21 @@ It provides:
 
 - For a single source of truth on training, validation, calibration, and test splits across all training scripts, see docs/PROJECT_ORGANIZATION.md.
 
-## Saved model report
+## Live model release
 
-Based on `models/deployment_report.json` in this workspace:
+The Flask service loads two scikit-learn histogram gradient boosting estimators. They use innings, score, wickets, legal balls remaining and chase target, plus derived pace features. The regression target is runs still to be scored. The classifier estimates the batting side's win probability. Team, player, venue and weather inputs do not affect these two estimators.
 
-- Deployment scope: `all_active_history`
-- Promoted score model: `xgboost_gpu`
-- Promoted win model: `hgb_calibrated`
+The April snapshot failed the release checks. [Original results](models/april_deployment_report.json) remain available. The current release uses a new chronological split because the April matches had already been inspected. Results on the two windows are not a head-to-head comparison. The browser demo and legacy search reports still describe earlier experiments. The standalone live_backend package has its own over-based estimator.
 
-Held-out metrics in that report:
+- Training included 184,998 states in 779 matches from April 2014 through April 2026. Seasons from 2023 receive four times the weight. A separate fit ending in 2024 estimates the uncertainty band on 2025 through April 2026.
+- Evaluation included 7,452 states in 31 matches from May 2026. Both innings are included. Exclude games without a winner, adjusted results, nonstandard innings counts and completed states. The test measures delivery-level errors. States within a match are correlated.
+- [Release metrics](models/deployment_report.json) include MAE 14.92, RMSE 21.01, win log loss 0.5194, Brier 0.1797 and accuracy 71.69%. A single month does not establish future accuracy.
+- Data derived from [Cricsheet IPL JSON](https://cricsheet.org/downloads/ipl_json.zip), credited to Cricsheet under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/). The report records the archive digest. The upstream download changes over time.
+- Run `python scripts/train_state_models.py /path/to/ipl_json.zip` with scikit-learn 1.7.2 to regenerate the artifacts. The script stops before writing if the candidate fails the thresholds. Run `python -m pytest -q` to replay the shipped models on the committed holdout without downloading training data. Keep future evaluations on new matches.
 
-- Score MAE: `18.60`
-- Score RMSE: `25.23`
-- Win log loss: `0.7133`
-- Win Brier: `0.2473`
-- Win accuracy: `0.6058`
+## Account access
 
-The saved run exceeds the configured score error threshold. The browser demo replays its recorded predictions without serving the Flask API.
+Sign in before calling POST /api/predict or accessing history. History is scoped to the signed-in user. Only administrators can record monitoring outcomes or issue single-use codes at /admin/invites. Signup remains open and codes are optional. Use SESSION_COOKIE_SECURE=false only for local HTTP development.
 
 ## Main Files
 
